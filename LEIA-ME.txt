@@ -1,0 +1,45 @@
+PROJETO ESP32 - RS485
+
+1. Arduino IDE: instale o suporte de placas ESP32 (Espressif) e as bibliotecas
+OneWire e DallasTemperature. Abra cada .ino na sua respectiva pasta.
+Selecione a placa/porta correspondente (ESP32 Dev Module se for o ESP32
+classico e nao houver a opcao especifica da sua placa). Carregue os sketches.
+
+2. Transmissor NodeMCU USB-C: DS18B20 DATA GPIO4, VCC 3V3, GND e resistor
+4,7k entre DATA e 3V3; potenciometro entre 3V3 e GND, cursor GPIO34.
+MAX485: DI GPIO17, DE e /RE unidos GPIO25, RO livre.
+Receptor DevKit V1 Micro-USB: MAX485 RO -> divisor -> GPIO16,
+DE e /RE unidos GPIO25, DI livre.
+A-A, B-B e GND comum. Ambos os MAX485 podem usar os 5V de um unico ESP32
+se a tensao/corrente forem adequadas e ambos os ESP32 estiverem ligados.
+NAO una os pinos 5V dos dois ESP32. Sensores somente em 3V3.
+Confirme que os CIs dos modulos sao de 5V e verifique a tensao do divisor
+antes de conectar ao GPIO16. Divisor anterior: RO--10k--RX--10k--10k--GND.
+Mantenha os dois ESP32 energizados durante o teste; evite alimentar o
+MAX485 receptor com o ESP32 receptor desligado (risco de retroalimentacao).
+Opcional: resistor de 10k entre DE/RE e GND em cada modulo para mantê-lo
+em recepcao durante o reset. Para bancada, fios curtos.
+
+3. Protocolo RS485: UART 9600 8N1, mensagem ASCII $D,SEQ,TEMP100,POT*CRC\n.
+SEQ: 0 a 65535 (retorna a 0); TEMP100: centesimos de grau Celsius;
+POT: ADC 12 bits 0 a 4095; CRC-8 sobre os caracteres do corpo, sem $ e *.
+CRC polinomio 0x07, inicial 0, sem reflexao e sem XOR final. O receptor
+rejeita mensagens invalidas, alerta para saltos de sequencia e timeout,
+e encaminha DATA,SEQ,TEMP_C,POT ao USB (115200 baud). O transmissor nao
+encaminha temperaturas invalidas. A leitura ocorre aproximadamente a cada 1 s.
+
+4. Teste: abra Monitor Serial do transmissor a 115200, veja TX e valores.
+Abra o receptor a 115200 e veja DATA. Se aparecer ERR, investigue conexoes.
+Feche o Monitor Serial do receptor antes de conectar o programa Python.
+
+5. Windows: na pasta Monitor_Python abra CMD/PowerShell e execute:
+   py -3 -m pip install -r requirements.txt
+   py -3 monitor_rs485.py
+   (Se nao houver comando py, substitua py -3 por python.)
+Tambem pode usar iniciar_monitor.bat depois de instalar as dependencias.
+Selecione a COM DO RECEPTOR e clique Conectar. Os graficos mostram os
+ultimos 120 segundos; o percentual do POT representa a leitura ADC, nao
+um angulo calibrado. O terminal mostra dados, avisos e erros.
+
+O codigo e a interface nao foram testados em hardware real. Este pacote
+nao substitui a documentacao tecnica, esquema final e video da disciplina.
